@@ -40,7 +40,7 @@ class SuperResolutionHandler:
 
         status_code, content = self.__client.post(self.__endpoint, parameters, files)
         if status_code != 200:
-            return Response(None, status_code)
+            return Response(None, status_code, error=content)
 
         result = Image(content)
 

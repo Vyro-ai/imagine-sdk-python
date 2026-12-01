@@ -51,6 +51,7 @@ if response.status == Status.OK:
     image.as_file("result.png")
 else:
     print(f"Status Code: {response.status.value}")
+    print(f"Error: {response.error}")
 ```
 
 **Result**:
@@ -75,6 +76,7 @@ Response is the return type for each of our functions. It contains the following
 
 - `status`: Status property which returns an enum containing the status code of the response.
 - `data`: A property which contains the request response.
+- `error`: The error details the server sent when the request failed (a dict for JSON errors, otherwise the text), or `None`.
 - `get_or_throw()`: either returns the response content or raises an Error if the response content was empty.
 - `get_or_else()`: either returns the response content or returns the default value if its empty.
 

@@ -1,4 +1,5 @@
-from typing import TypeVar, Generic, Optional
+import json
+from typing import Any, TypeVar, Generic, Optional, Union
 from .status import Status
 
 
@@ -17,14 +18,31 @@ class Response(Generic[T]):
     :type data: Optional[T]
     :param status: The status code of the operation.
     :type status: int
+    :param error: The raw body the server sent with a failed request.
+    :type error: Optional[bytes]
     """
 
     __data: Optional[T]
     __status: Status
+    __error: Optional[Union[dict, str]]
 
-    def __init__(self, data: Optional[T], status: int) -> None:
+    def __init__(
+        self, data: Optional[T], status: int, error: Optional[bytes] = None
+    ) -> None:
         self.__data: Optional[T] = data
         self.__status = Status(status)
+        self.__error = self.__parse_error(error)
+
+    @staticmethod
+    def __parse_error(body: Optional[bytes]) -> Optional[Union[dict, str]]:
+        if not body:
+            return None
+        text = body.decode("utf-8", errors="replace")
+        try:
+            parsed: Any = json.loads(text)
+        except ValueError:
+            return text
+        return parsed if isinstance(parsed, dict) else text
 
     @property
     def status(self) -> Status:
@@ -46,6 +64,18 @@ class Response(Generic[T]):
         """
         return self.__data
 
+    @property
+    def error(self) -> Optional[Union[dict, str]]:
+        """
+        Get the error details the server sent with a failed request.
+
+        :return: The parsed JSON error (for example
+            ``{"code": 1100, "message": "unsupported style_id", ...}``), the
+            plain text of the error if it is not JSON, or None.
+        :rtype: Optional[Union[dict, str]]
+        """
+        return self.__error
+
     def get_or_throw(self) -> T:
         """
         Get the response data or raise an exception if data is not available.
@@ -58,6 +88,7 @@ class Response(Generic[T]):
             raise ValueError(
                 "Response data is not available in the response object."
                 + f" Status Resonse: {self.__status}"
+                + (f" Error: {self.__error}" if self.__error is not None else "")
             )
 
         return self.__data
