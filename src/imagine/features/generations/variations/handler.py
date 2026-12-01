@@ -62,7 +62,7 @@ class VariationsHandler:
             self.__endpoint, parameters=parameters, files=files
         )
         if status_code != 200:
-            return Response(None, status_code)
+            return Response(None, status_code, error=content)
 
         result = Image(content)
 
